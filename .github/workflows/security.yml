@@ -1,0 +1,54 @@
+name: Security
+
+on:
+  schedule:
+    - cron: "0 3 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - name: Generate lockfile
+        run: cargo generate-lockfile
+      - name: Install audit tools
+        run: |
+          cargo install cargo-audit --locked
+          cargo install cargo-deny --locked
+      - name: Audit dependencies
+        run: cargo audit
+      - name: Supply-chain and license checks
+        run: cargo deny check advisories bans licenses sources
+      - name: Run security tests
+        run: cargo test --features serde --test security
+
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: nightly
+      - name: Install cargo-fuzz
+        run: cargo install cargo-fuzz --locked
+      - name: Fuzz DMI
+        working-directory: fuzz
+        run: cargo fuzz run dmi -- -max_total_time=60
+      - name: Fuzz EDID
+        working-directory: fuzz
+        run: cargo fuzz run edid -- -max_total_time=60
+      - name: Fuzz proc stat
+        working-directory: fuzz
+        run: cargo fuzz run proc_stat -- -max_total_time=60
+      - name: Fuzz diskstats
+        working-directory: fuzz
+        run: cargo fuzz run diskstats -- -max_total_time=60

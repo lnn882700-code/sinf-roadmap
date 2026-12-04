@@ -1,0 +1,23 @@
+name: Branch policy
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  require-dev-source:
+    name: Require dev source
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check source branch
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          if [ "$HEAD_REF" != "dev" ]; then
+            echo "Pull requests to main must come from dev (got: $HEAD_REF)"
+            exit 1
+          fi
+          echo "Source branch is dev"

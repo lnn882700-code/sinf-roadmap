@@ -1,0 +1,103 @@
+# Arquitectura
+
+## Capas
+
+| Capa | Ubicación | Responsabilidad |
+|---|---|---|
+| API pública | `src/system/`, `src/disk/`, `src/component/`, `src/gpu/`, `src/network/`, `src/user/` | Módulos de dominio tras feature flags. Cada uno expone sus tipos (`sinf::system::System`, `sinf::disk::Disks`, ...). |
+| Tipos compartidos | `src/common/` | Tipos usados por más de un dominio (`DiskUsage`, `Uid`, `Gid`). |
+| Backends de plataforma | `src/platform/` | Implementación y despacho por SO (`linux`, `freebsd`, `netbsd`, `windows`). |
+| Soporte compartido | `src/platform/unix/`, `src/platform/apple/`, `src/platform/bsd/` | Código compartido entre backends (helpers libc, usuarios/grupos, internals Apple, helpers sysctl BSD). |
+| Soporte | `src/support/` (`macros`, `error`, `debug`, `utils`, `serde`, `impl_get_set`) | Utilidades transversales. |
+
+Cada carpeta de dominio es independiente: al desactivar su feature de Cargo se
+elimina el módulo completo, así que un fallo en un dominio no afecta a los demás.
+
+## Flujo de módulos
+
+```text
+src/lib.rs
+  ├── pub mod system;        // feature = "system"
+  ├── pub mod disk;          // feature = "disk"
+  ├── pub mod hardware;      // feature = "hardware"
+  ├── pub mod component;     // feature = "component"
+  ├── pub mod gpu;           // feature = "gpu"
+  ├── pub mod network;       // feature = "network"
+  ├── pub mod user;          // feature = "user"
+  ├── pub mod common;        // tipos compartidos
+  ├── pub mod prelude;       // re-exports de conveniencia
+  └── mod platform;          // cfg_select! elige un backend como `crate::sys`
+        ├── linux/
+        ├── freebsd/
+        ├── netbsd/
+        ├── windows/
+        ├── apple/           // macOS + iOS
+        ├── bsd/             // helpers compartidos FreeBSD/NetBSD
+        └── unix/            // helpers compartidos Unix
+```
+
+`src/platform/mod.rs` expone el backend elegido como `crate::platform::sys`.
+
+La raíz de `src/` solo contiene `lib.rs` y `prelude.rs`; el resto son carpetas de dominio, plataforma o soporte.
+Los módulos públicos de dominio llaman a `sys` y se mantienen independientes del SO.
+
+Los backends grandes están divididos por responsabilidad:
+
+- `linux/process/`: `inner`, `refresh`, helpers de parseo, escaneo fdinfo `gpu`, `status`, `tests`.
+- `linux/system/`: `inner` (refresh), `info` (`/proc`, os-release), `tests`.
+- `linux/cgroup/`: `limits`, `parse`, `types`, `tests`.
+- `linux/cpu/`: parseo de `cpuinfo`, tablas ARM, `tests`.
+- `linux/motherboard/`: lectores `dmi` y `device_tree`.
+- `linux/network/`: `data`, `state`, `sysfs`, `tests`.
+- `linux/utils/`: helpers `fs` y `parse`.
+- `gpu/`: `device`, `gpus`, `pci` y `vendor/` (lookup + `ids/` por rangos).
+- `linux/gpu/`: helpers `sysfs`, `nvidia`, `vulkan`.
+- `linux/hardware/`: `dmi`, `pci`, `usb`, `battery`, `sensor`, `display`, `storage`.
+- `linux/component/`: `helpers` (parseo hwmon), `tests`.
+- `linux/disk/`: `helpers` (parseo de dispositivo/montaje), `stats` (/proc/diskstats), `tests`.
+- `apple/`: `cpu/{brand,frequency,usage}`, `disk/{inner,list,new,properties}`,
+  `gpu/{info,inner,pci}`, `process/{inner,status}`,
+  `system/{cpu,memory,process,info_methods}`, `utils/{io,sysctl}`,
+  `ffi/{objc,mach}` y `sandbox/` para stubs restringidos.
+- `apple/macos/`: `component/{arm/{client,sensor},x86/{io_service,smc}}`,
+  `ffi/{disk,smc,hid}`, `process/{cpu,info,list,update}`.
+- `bsd/`: `sysctl`, `network/{data,state}`, `component` compartido, `gpu`,
+  `system_common` y el núcleo compartido `network_data`.
+- `freebsd/disk/`, `netbsd/disk/`: `inner`, `io`, `list`, `values`
+  (y `geom` en FreeBSD).
+- `freebsd/utils/`, `netbsd/utils/`: `sysctl`, `strings` y helpers propios
+  `kenv` o `process`.
+- `linux/`: `cpu/{wrapper,values,inner,frequency,topology}`,
+  `system/{cpu,memory,process,state,info_methods}`.
+- `windows/`: `cpu/{query,topology,vendor}`, `disk/{device,enumerate,inner,volume}`,
+  `ffi/smbios/{table,types}`, `gpu/{adapter,devices,pdh}`,
+  `network/{data,state,table}`, `process/{accessors,lifecycle,params/{cmdline,env,paths,read}}`,
+  `system/{cpu,info,memory,process,registry}`, `users/{groups}`.
+- `platform/network_data/`: contadores y snapshots compartidos por todos los backends.
+- Dominios de API: `disk/{drive,disks,kind}`, `component/{sensor,components}`, `user/{account,group,users,groups}`.
+- `support/`: `error.rs`, `debug/` (por dominio), `macros`, `utils`, `serde`,
+  `impl_get_set`.
+- `windows/process/`, `windows/system/`, `apple/system/`, `apple/macos/process/`,
+  `freebsd/system/`, `netbsd/system/`: `inner` (impl blocks) + tests.
+
+## Dominios por plataforma
+
+Cada backend implementa el mismo conjunto de dominios:
+
+- `system`, `process`, `cpu`
+- `disk`, `component`, `gpu`
+- `network`
+- `users`, `groups`
+- `motherboard`, `product`
+
+## Features
+
+Las features de `Cargo.toml` seleccionan qué dominios se compilan. Ver
+[features.md](features.md).
+
+## Añadir una plataforma
+
+1. Crear `src/platform/<nombre>/` con los módulos de dominio.
+2. Registrarla en `src/platform/mod.rs` con `cfg_select!`.
+3. Exponer el alias `sys` para que los módulos de dominio la usen.
+Los objetivos no soportados fallan en compilación con `compile_error!`.

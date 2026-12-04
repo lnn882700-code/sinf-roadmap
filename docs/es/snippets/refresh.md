@@ -1,0 +1,28 @@
+# Refresh kinds
+
+`RefreshKind` selecciona qué refresca un `System`. Empieza en `nothing` y añade
+solo lo necesario, o usa `everything`:
+
+```rust,ignore
+use sinf::system::{
+    CpuRefreshKind, MemoryRefreshKind, ProcessRefreshKind, ProcessesToUpdate,
+    RefreshKind, System, UpdateKind,
+};
+
+let mut sys = System::new_with_specifics(
+    RefreshKind::nothing()
+        .with_memory(MemoryRefreshKind::everything())
+        .with_cpu(CpuRefreshKind::everything())
+        .with_processes(ProcessRefreshKind::nothing().with_exe(UpdateKind::OnlyIfNotSet)),
+)?;
+
+sys.refresh_processes_specifics(
+    ProcessesToUpdate::All,
+    true,
+    ProcessRefreshKind::nothing().with_cmd(UpdateKind::Always),
+);
+```
+
+`UpdateKind::OnlyIfNotSet` evita búsquedas costosas cuando el valor ya se
+conoce; `UpdateKind::Always` fuerza el refresco. `Disks`, `Networks`, `Users`,
+`Groups`, `Components` y `Gpus` usan `refresh` directamente.

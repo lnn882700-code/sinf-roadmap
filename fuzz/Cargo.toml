@@ -1,0 +1,40 @@
+[package]
+name = "sinf-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+sinf = { path = "..", features = ["fuzzing"] }
+
+[[bin]]
+name = "dmi"
+path = "fuzz_targets/dmi.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "edid"
+path = "fuzz_targets/edid.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "proc_stat"
+path = "fuzz_targets/proc_stat.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "diskstats"
+path = "fuzz_targets/diskstats.rs"
+test = false
+doc = false
+bench = false

@@ -1,0 +1,34 @@
+// IOKit is available on macOS and, until very recent versions, on iOS.
+cfg_select! {
+    feature = "disk" => {
+        mod disk;
+        pub(crate) use self::disk::*;
+    }
+    _ => {}
+}
+
+#[cfg(all(
+    not(feature = "apple-sandbox"),
+    feature = "component",
+    any(target_arch = "x86", target_arch = "x86_64"),
+))]
+mod smc;
+#[cfg(all(
+    not(feature = "apple-sandbox"),
+    feature = "component",
+    any(target_arch = "x86", target_arch = "x86_64"),
+))]
+pub(crate) use self::smc::*;
+
+#[cfg(all(
+    feature = "component",
+    not(feature = "apple-sandbox"),
+    target_arch = "aarch64",
+))]
+mod hid;
+#[cfg(all(
+    feature = "component",
+    not(feature = "apple-sandbox"),
+    target_arch = "aarch64",
+))]
+pub(crate) use self::hid::*;
