@@ -255,13 +255,32 @@ jobs:
         env:
           RUST_BACKTRACE: full
           APPLE_CI: 1 # FIXME: remove this once CI mac tests are fixed
-      - name: Run CPU test
-        run: cargo test --lib -- --ignored --test-threads 1
-        env:
-          RUST_BACKTRACE: full
       - name: Check serde feature
         run: |
           cargo check --features serde
           cargo test --features serde --doc
         env:
           RUST_BACKTRACE: full
+      - name: Execute tests (not mac, serde feature)
+        run: cargo test --features serde
+        if: matrix.os != 'macos-latest'
+        env:
+          RUST_BACKTRACE: full
+      - name: Execute tests (mac, serde feature)
+        run: cargo test --features serde -- --test-threads 1
+        if: matrix.os == 'macos-latest'
+        env:
+          RUST_BACKTRACE: full
+          APPLE_CI: 1
+      - name: Compile tests without default features (serde)
+        run: cargo test --no-default-features --features serde --no-run
+        if: matrix.os != 'macos-latest'
+      - name: Check all targets and features
+        run: cargo check --all-targets --all-features
+        if: matrix.os == 'ubuntu-latest'
+      - name: Check docs warnings
+        run: RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --features serde
+        if: matrix.os == 'ubuntu-latest'
+      - name: Package crate
+        run: cargo package --locked
+        if: matrix.os == 'ubuntu-latest'

@@ -41,14 +41,13 @@ OS access is behind the safe boundary described in
 
 ## Error handling
 
-All fallible constructors and refresh operations return
-`Result<T, sinf::Error>`:
+Fallible constructors return `Result<T, sinf::Error>`. Refresh methods return
+`()` or a count, as documented on each method; when a backend refresh fails, the
+previous snapshot is kept instead of panicking.
 
 - `Error::Unsupported`: the target or feature cannot provide the information.
 - `Error::Io`: an I/O error happened while reading the underlying source.
 - `Error::Other`: any other backend error.
-
-Unsupported targets are rejected at compile time with a clear error.
 
 ## Hardware inventory
 
@@ -140,10 +139,13 @@ two refreshes; total counters (`total_received`, ...) are accumulated.
 ## Users and groups
 
 `Users` and `Groups` list the local user/group database. `User` and `Group`
-expose `id` and `name`; `User` also exposes `group_id` and `groups()`.
+expose `id` and `name`; `User` also exposes `group_id` (an `Option`, since a
+primary group may not be available) and `groups()`.
 `Users::get_user_by_id` resolves a process UID when the user database is
 loaded. `Uid` and `Gid` live in `sinf::common` and implement `Deref`, `FromStr`
-and `TryFrom<usize>` where the platform supports it.
+and `TryFrom<usize>` where the platform supports it. On Windows both wrap a
+security identifier (SID); `Group::id` is the group SID and `User::group_id`
+returns `Some(SID)` when the primary group can be resolved.
 
 ## Components and GPUs
 
@@ -158,13 +160,14 @@ GPUs use a synthetic PCI address. Vendor names come from the embedded
 
 ## serde
 
-With the `serde` feature, public types implement `Serialize`, and
-`MacAddr`/`DiskKind`/`PCI` also implement `Deserialize` where applicable.
-Serialized snapshots are useful for IPC, logs and dashboards.
+With the `serde` feature, live snapshots implement `Serialize` and value types
+implement both `Serialize` and `Deserialize`. See [serde support](serde.md) for
+the stable field names, identifier representation and privacy notes.
 
 ## Threading
 
-Public types are `Send + Sync`. The `multithread` feature enables parallel
+Snapshot types are `Send` and `Sync` on the supported targets, but platform
+opaque state can impose extra bounds. The `multithread` feature enables parallel
 refreshes with `rayon`; otherwise refreshes run sequentially. CPU and process
 usage require at least `MINIMUM_CPU_UPDATE_INTERVAL` between reads.
 

@@ -1,7 +1,11 @@
 #![forbid(unsafe_code)]
 
+#[cfg(all(windows, any(feature = "user", feature = "system")))]
+pub use crate::platform::windows::Sid;
+
 /// Read and written byte counts.
 #[cfg(any(feature = "disk", feature = "system"))]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, PartialOrd)]
 pub struct DiskUsage {
     /// Total number of bytes written.
@@ -28,6 +32,13 @@ macro_rules! xid {
 
             fn deref(&self) -> &Self::Target {
                 &self.0
+            }
+        }
+
+        #[cfg(any(feature = "system", feature = "user"))]
+        impl std::fmt::Display for $name {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                std::fmt::Display::fmt(&self.0, f)
             }
         }
 
@@ -64,6 +75,7 @@ macro_rules! uid {
     };
 }
 
+#[allow(unused_macros)]
 macro_rules! gid {
     ($type:ty) => {
         xid!(
@@ -73,6 +85,26 @@ macro_rules! gid {
             $type,
             std::str::FromStr
         );
+    };
+}
+
+#[allow(unused_macros)]
+macro_rules! gid_sid {
+    ($type:ty) => {
+        xid!(
+            /// A group ID wrapping a platform-specific security identifier.
+            Gid,
+            $type
+        );
+
+        #[cfg(any(feature = "system", feature = "user"))]
+        impl std::str::FromStr for Gid {
+            type Err = <$type as std::str::FromStr>::Err;
+
+            fn from_str(t: &str) -> Result<Self, Self::Err> {
+                Ok(Self(t.parse()?))
+            }
+        }
     };
 }
 
@@ -92,7 +124,7 @@ cfg_select! {
     }
     windows => {
         uid!(crate::platform::windows::Sid);
-        gid!(u32);
+        gid_sid!(crate::platform::windows::Sid);
         // Manual implementation outside the macro...
         #[cfg(any(feature = "system", feature = "user"))]
         impl std::str::FromStr for Uid {

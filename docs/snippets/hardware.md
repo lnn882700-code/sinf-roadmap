@@ -1,6 +1,7 @@
 # Hardware inventory
 
-```rust,ignore
+```rust,no_run
+# fn main() -> Result<(), Box<dyn std::error::Error>> {
 use sinf::hardware::Hardware;
 
 let hardware = Hardware::new()?;
@@ -20,6 +21,8 @@ for device in &hardware.usb_devices {
 for sensor in &hardware.sensors {
     println!("{:?} {} = {}", sensor.kind, sensor.label, sensor.value);
 }
+# Ok(())
+# }
 ```
 
 `Hardware::new()` loads a snapshot. `hardware.refresh()` reloads it. Some

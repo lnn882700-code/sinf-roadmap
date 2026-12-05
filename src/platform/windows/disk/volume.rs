@@ -15,8 +15,11 @@ use windows::core::{Error, HRESULT, PCWSTR};
 
 /// Copies the first zero-terminated wide string in `buf`.
 fn from_zero_terminated(buf: &[u16]) -> Vec<u16> {
-    let end = buf.iter().position(|&x| x == 0).unwrap_or(buf.len());
-    buf[..=end].to_vec()
+    let end = buf
+        .iter()
+        .position(|&x| x == 0)
+        .map_or(buf.len(), |position| position + 1);
+    buf[..end].to_vec()
 }
 
 // Volume names are realistically no longer than 44 characters, but the Microsoft documentation example also uses MAX_PATH.
@@ -217,4 +220,27 @@ pub(super) unsafe fn get_volume_serial_number(path: &[u16]) -> Option<u32> {
 fn os_string_from_zero_terminated(name: &[u16]) -> OsString {
     let len = name.iter().position(|&x| x == 0).unwrap_or(name.len());
     OsString::from_wide(&name[..len])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::from_zero_terminated;
+
+    #[test]
+    fn from_zero_terminated_keeps_terminator() {
+        assert_eq!(
+            from_zero_terminated(&[b'A' as u16, b'B' as u16, 0, 0]),
+            [65, 66, 0]
+        );
+    }
+
+    #[test]
+    fn from_zero_terminated_without_nul_keeps_entire_buffer() {
+        assert_eq!(from_zero_terminated(&[1, 2, 3]), [1, 2, 3]);
+    }
+
+    #[test]
+    fn from_zero_terminated_empty_buffer() {
+        assert_eq!(from_zero_terminated(&[]), Vec::<u16>::new());
+    }
 }

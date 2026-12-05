@@ -171,8 +171,8 @@ concreto en vez de un único tipo de respuesta genérico.
 - Las matrices de plataformas, formatos de identificadores y ejemplos largos
   van en la guía, no en cada método.
 - Los ejemplos de las guías usan `rust,ignore`; son documentación, no doctests.
-- Los ejemplos ejecutables viven en `tests/test.rs`. Las comprobaciones
-  negativas siguen como doctests `compile_fail`.
+- Los ejemplos ejecutables viven en `tests/test.rs`; los casos que deben fallar
+  al compilar se cubren con tests unitarios o `trybuild` si se añaden.
 - No hay cabecera de licencia por archivo; la licencia vive en `LICENSE`.
 - Los comentarios y docs son de dos líneas como máximo; una línea siempre que
   el contrato sea obvio.

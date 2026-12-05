@@ -38,10 +38,11 @@ fn check_uid_gid() {
             .find(|u| u.name() == "root")
             .expect("no root user");
         assert_eq!(**user.id(), 0);
-        assert_eq!(*user.group_id(), 0);
-        if let Some(user) = users.iter().find(|u| *u.group_id() > 0) {
+        let gid = user.group_id().expect("root user has no group");
+        assert_eq!(*gid, 0);
+        if let Some(user) = users.iter().find(|u| u.group_id().is_some_and(|g| *g > 0)) {
             assert!(**user.id() > 0);
-            assert!(*user.group_id() > 0);
+            assert!(user.group_id().is_some_and(|g| *g > 0));
         }
         assert!(users.iter().filter(|u| **u.id() > 0).count() > 0);
     }

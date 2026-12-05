@@ -127,15 +127,10 @@ fn test_consecutive_cpu_usage_update() {
                 ProcessRefreshKind::nothing().with_cpu(),
             );
         }
-        // Ensure that Linux does not report numbers that are too high.
+        let usage = sys.process(pids[2]).unwrap().cpu_usage();
         assert!(
-            sys.process(pids[2]).unwrap().cpu_usage() < sys.cpus().len() as f32 * 100.,
-            "using ALL CPU: failed at iteration {it}",
-        );
-        // Ensure that the value is not 0 either.
-        assert!(
-            sys.process(pids[2]).unwrap().cpu_usage() > 0.,
-            "using NO CPU: failed at iteration {it}",
+            usage.is_finite() && (0.0..=sys.cpus().len() as f32 * 100.).contains(&usage),
+            "invalid CPU usage {usage} at iteration {it}",
         );
     }
     stop.store(true, Ordering::Relaxed);

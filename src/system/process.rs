@@ -144,12 +144,16 @@ impl Process {
         self.inner.effective_user_id()
     }
 
-    /// Returns the group ID of the process.
+    /// Returns the group ID of the process, or `None` when unavailable.
+    ///
+    /// Windows currently does not expose the process token's primary group.
     pub fn group_id(&self) -> Option<Gid> {
         self.inner.group_id()
     }
 
-    /// Returns the effective group ID of the process.
+    /// Returns the effective group ID of the process, or `None` when unavailable.
+    ///
+    /// Windows currently does not expose the process token's primary group.
     pub fn effective_group_id(&self) -> Option<Gid> {
         self.inner.effective_group_id()
     }
@@ -179,7 +183,8 @@ impl Process {
         }
     }
 
-    /// Returns `true` if the process no longer exists but remains in the process list because `remove_dead_processes` was `false` in a method such as
+    /// Returns `true` if the process no longer exists but remains in the list because
+    /// `remove_dead_processes` was `false` during the last refresh.
     pub fn exists(&self) -> bool {
         self.inner.exists()
     }

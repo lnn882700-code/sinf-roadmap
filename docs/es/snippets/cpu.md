@@ -1,6 +1,7 @@
 # Lectura de información de CPU
 
-```rust,ignore
+```rust,no_run
+# fn main() -> Result<(), Box<dyn std::error::Error>> {
 use sinf::system::{CpuRefreshKind, RefreshKind, System};
 
 let mut sys = System::new_with_specifics(
@@ -13,6 +14,8 @@ sys.refresh_cpu_usage();
 for cpu in sys.cpus() {
     println!("{}: {}% @ {} MHz", cpu.name(), cpu.usage(), cpu.frequency());
 }
+# Ok(())
+# }
 ```
 
 El uso de CPU se calcula con la diferencia entre dos lecturas. Refrescar

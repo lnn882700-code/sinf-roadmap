@@ -1,12 +1,13 @@
 # Lectura de información de GPU
 
-```rust,ignore
+```rust,no_run
+# fn main() -> Result<(), Box<dyn std::error::Error>> {
 use sinf::gpu::Gpus;
 
 let gpus = Gpus::new_with_refreshed_list()?;
 for gpu in &gpus {
     println!(
-        "{:?} ({:?}): {} / {} bytes at {}%",
+        "{:?} ({:?}): {:?} / {:?} bytes at {:?}%",
         gpu.model(),
         gpu.vendor(),
         gpu.used_memory(),
@@ -15,6 +16,8 @@ for gpu in &gpus {
     );
     println!("pci: {:?}", gpu.pci());
 }
+# Ok(())
+# }
 ```
 
 El soporte de GPU depende de la plataforma y de los drivers disponibles. Las

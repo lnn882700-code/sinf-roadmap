@@ -1,9 +1,5 @@
-#[allow(unused_imports)]
-use serde::{Serialize, Serializer, ser::SerializeStruct, ser::SerializeTupleVariant};
+use serde::{Serialize, Serializer};
 
-use super::{SerializeField, serialize_struct};
-
-#[cfg(feature = "user")]
 impl Serialize for crate::Users {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
@@ -13,32 +9,34 @@ impl Serialize for crate::Users {
     }
 }
 
-#[cfg(feature = "user")]
 impl Serialize for crate::User {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
     {
-        let fields: Vec<Box<SerializeField<S>>> = vec![
-            Box::new(|s| s.serialize_field("id", &self.id())),
-            Box::new(|s| s.serialize_field("group_id", &self.group_id())),
-            Box::new(|s| s.serialize_field("name", &self.name())),
-            Box::new(|s| s.serialize_field("groups", &self.groups())),
-        ];
-        serialize_struct::<S>("User", serializer, fields)
+        serialize_struct!(
+            serializer,
+            "User",
+            4,
+            "id" => self.id(),
+            "group_id" => self.group_id(),
+            "name" => self.name(),
+            "groups" => self.groups(),
+        )
     }
 }
 
-#[cfg(feature = "user")]
 impl Serialize for crate::Group {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
     {
-        let fields: Vec<Box<SerializeField<S>>> = vec![
-            Box::new(|s| s.serialize_field("id", &self.id())),
-            Box::new(|s| s.serialize_field("name", &self.name())),
-        ];
-        serialize_struct::<S>("Group", serializer, fields)
+        serialize_struct!(
+            serializer,
+            "Group",
+            2,
+            "id" => self.id(),
+            "name" => self.name(),
+        )
     }
 }

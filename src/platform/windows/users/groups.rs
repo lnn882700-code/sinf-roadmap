@@ -1,5 +1,6 @@
 use std::ptr::null_mut;
 
+use crate::sys::sid::Sid;
 use crate::sys::utils::to_utf8_str;
 use crate::{Gid, Group, GroupInner};
 use windows::Win32::NetworkManagement::NetManagement::{
@@ -85,8 +86,17 @@ pub(super) unsafe fn get_groups_for_user(username: PCWSTR) -> Vec<Group> {
         if !buf.0.is_null() {
             unsafe {
                 let entries = std::slice::from_raw_parts(buf.0, nb_entries as _);
-                groups.extend(entries.iter().map(|entry| Group {
-                    inner: GroupInner::new(Gid(0), to_utf8_str(entry.lgrui0_name)),
+                groups.extend(entries.iter().filter_map(|entry| {
+                    let name = to_utf8_str(entry.lgrui0_name);
+                    match Sid::from_account_name(&name) {
+                        Some(sid) => Some(Group {
+                            inner: GroupInner::new(Gid(sid), name),
+                        }),
+                        None => {
+                            sinf_debug!("Failed to resolve the SID for group {name:?}");
+                            None
+                        }
+                    }
                 }));
             }
         }

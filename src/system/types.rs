@@ -1,6 +1,7 @@
 /// System load average values.
 #[repr(C)]
-#[derive(Default, Debug, Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[derive(Default, Debug, Clone, PartialEq)]
 pub struct LoadAvg {
     /// Average load over one minute.
     pub one: f64,
@@ -121,7 +122,8 @@ impl std::fmt::Display for Signal {
 }
 
 /// Memory limits for a cgroup.
-#[derive(Default, Debug, Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[derive(Default, Debug, Clone, PartialEq)]
 pub struct CGroupLimits {
     /// Total memory in bytes for the cgroup.
     pub total_memory: u64,
@@ -179,7 +181,7 @@ pub enum ThreadKind {
 
 /// Errors returned by [`Process::kill_and_wait`][crate::Process::kill_and_wait].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum KillError {
     /// The signal does not exist on this platform.
     SignalDoesNotExist,

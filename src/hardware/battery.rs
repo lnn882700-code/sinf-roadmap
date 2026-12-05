@@ -1,4 +1,5 @@
 /// A battery or power supply.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, PartialEq)]
 pub struct Battery {
     /// Kernel name.

@@ -1,4 +1,5 @@
 /// A network interface.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NetworkDevice {
     /// Interface name.

@@ -52,6 +52,12 @@ impl GpuInner {
     }
 }
 
+// SAFETY: PDH query handles are process-wide and are only mutated through
+// `GpusInner::refresh(&mut self)`. Public shared access only reads cached GPUs.
+unsafe impl Send for GpusInner {}
+// SAFETY: See the `Send` impl above; no shared reference calls PDH.
+unsafe impl Sync for GpusInner {}
+
 pub(crate) struct GpusInner {
     pub(crate) gpus: Vec<Gpu>,
     query: Option<PDH_HQUERY>,

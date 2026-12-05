@@ -42,14 +42,13 @@ descrita en [convenciones estructurales](structure.md#frontera-de-seguridad-ffi)
 
 ## Errores
 
-Los constructores y refrescos que pueden fallar devuelven
-`Result<T, sinf::Error>`:
+Los constructores que pueden fallar devuelven `Result<T, sinf::Error>`. Los
+métodos de refresco devuelven `()` o un contador, según se documenta en cada
+método; si un refresco falla, se conserva el snapshot anterior sin hacer panic.
 
 - `Error::Unsupported`: el objetivo o la feature no puede dar la información.
 - `Error::Io`: error de E/S leyendo la fuente subyacente.
 - `Error::Other`: cualquier otro error del backend.
-
-Los objetivos no soportados se rechazan en tiempo de compilación con un error claro.
 
 ## Inventario hardware
 
@@ -142,10 +141,13 @@ requieren dos refrescos; los totales (`total_received`, ...) son acumulados.
 ## Usuarios y grupos
 
 `Users` y `Groups` listan la base local de usuarios/grupos. `User` y `Group`
-exponen `id` y `name`; `User` también `group_id` y `groups()`.
+exponen `id` y `name`; `User` también `group_id` (un `Option`, ya que el grupo
+primario puede no estar disponible) y `groups()`.
 `Users::get_user_by_id` resuelve un UID de proceso cuando la base está cargada.
 `Uid` y `Gid` viven en `sinf::common` e implementan `Deref`, `FromStr` y
-`TryFrom<usize>` cuando la plataforma lo permite.
+`TryFrom<usize>` cuando la plataforma lo permite. En Windows ambos envuelven un
+security identifier (SID); `Group::id` es el SID del grupo y `User::group_id`
+devuelve `Some(SID)` cuando se puede resolver el grupo primario.
 
 ## Componentes y GPUs
 
@@ -160,15 +162,18 @@ la [tabla de IDs PCI](reference/pci-vendor-ids.md).
 
 ## serde
 
-Con la feature `serde`, los tipos públicos implementan `Serialize`, y
-`MacAddr`/`DiskKind`/`PCI` también `Deserialize` cuando aplica. Los snapshots
-serializados sirven para IPC, logs y dashboards.
+Con la feature `serde`, los snapshots en vivo implementan `Serialize` y los
+tipos de valor implementan `Serialize` y `Deserialize`. Consulta
+[soporte de serde](serde.md) para los nombres estables, la representación de
+identificadores y las notas de privacidad.
 
 ## Hilos
 
-Los tipos públicos son `Send + Sync`. La feature `multithread` activa refrescos
-paralelos con `rayon`; si no, son secuenciales. El uso de CPU y procesos
-requiere al menos `MINIMUM_CPU_UPDATE_INTERVAL` entre lecturas.
+Los snapshots son `Send` y `Sync` en las plataformas soportadas, pero el estado
+opaco de plataforma puede imponer restricciones adicionales. La feature
+`multithread` activa refrescos paralelos con `rayon`; si no, son secuenciales.
+El uso de CPU y procesos requiere al menos `MINIMUM_CPU_UPDATE_INTERVAL` entre
+lecturas.
 
 ## Soporte de plataformas
 

@@ -2,7 +2,8 @@
 
 Create a `System`, refresh it, then read the values:
 
-```rust,ignore
+```rust,no_run
+# fn main() -> Result<(), Box<dyn std::error::Error>> {
 use sinf::system::{RefreshKind, System};
 
 let mut sys = System::new_with_specifics(RefreshKind::everything())?;
@@ -15,6 +16,8 @@ println!("cpus: {}", sys.cpus().len());
 for (pid, process) in sys.processes() {
     println!("[{pid}] {:?}", process.name());
 }
+# Ok(())
+# }
 ```
 
 Values based on differences (CPU usage, process usage, network traffic) require

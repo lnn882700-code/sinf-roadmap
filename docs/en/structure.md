@@ -169,8 +169,8 @@ single generic response type.
 - Platform matrices, identifier formats and long examples belong in the guide,
   not in every method.
 - Examples in guides use `rust,ignore`; they are documentation, not doctests.
-- Runnable examples live in `tests/test.rs`. Negative/compile checks stay as
-  `compile_fail` doctests.
+- Runnable examples live in `tests/test.rs`; compile-failure cases are covered
+  by unit tests or `trybuild` if they are added.
 - There is no per-file license header; the license lives in `LICENSE`.
 - Comments and doc comments are at most two lines; keep one line whenever the
   contract is obvious.

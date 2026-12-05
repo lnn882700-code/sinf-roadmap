@@ -1,29 +1,28 @@
-#[allow(unused_imports)]
-use serde::{Serialize, Serializer, ser::SerializeStruct, ser::SerializeTupleVariant};
-
-use super::{SerializeField, serialize_struct};
+use serde::{Serialize, Serializer};
 
 impl Serialize for crate::Disk {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
     {
-        let mut fields: Vec<Box<SerializeField<S>>> = vec![
-            Box::new(|s| s.serialize_field("DiskKind", &self.kind())),
-            Box::new(|s| s.serialize_field("file_system", &self.file_system().to_string_lossy())),
-            Box::new(|s| s.serialize_field("mount_point", &self.mount_point())),
-            Box::new(|s| s.serialize_field("total_space", &self.total_space())),
-            Box::new(|s| s.serialize_field("available_space", &self.available_space())),
-            Box::new(|s| s.serialize_field("is_removable", &self.is_removable())),
-        ];
-        if let Some(name) = self.name().to_str() {
-            fields.push(Box::new(|s| s.serialize_field("name", name)));
-        }
-        serialize_struct::<S>("Disk", serializer, fields)
+        serialize_struct!(
+            serializer,
+            "Disk",
+            10,
+            "kind" => self.kind(),
+            "id" => self.id(),
+            "name" => self.name().to_string_lossy(),
+            "file_system" => self.file_system().to_string_lossy(),
+            "mount_point" => self.mount_point().to_string_lossy(),
+            "total_space" => self.total_space(),
+            "available_space" => self.available_space(),
+            "is_removable" => self.is_removable(),
+            "is_read_only" => self.is_read_only(),
+            "usage" => self.usage(),
+        )
     }
 }
 
-#[cfg(feature = "disk")]
 impl Serialize for crate::Disks {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
@@ -33,7 +32,6 @@ impl Serialize for crate::Disks {
     }
 }
 
-#[cfg(feature = "disk")]
 impl Serialize for crate::DiskKind {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where

@@ -1,3 +1,4 @@
+use crate::sys::sid::Sid;
 use crate::sys::utils::to_utf8_str;
 use crate::{Error, Gid, Group, GroupInner};
 
@@ -68,9 +69,13 @@ pub(crate) fn get_groups(groups: &mut Vec<Group>) {
             let entries = std::slice::from_raw_parts(buff.0, nb_entries as usize);
             for entry in entries {
                 let name = to_utf8_str(entry.lgrpi0_name);
-                groups.push(Group {
-                    inner: GroupInner::new(Gid(0), name),
-                });
+                if let Some(sid) = Sid::from_account_name(&name) {
+                    groups.push(Group {
+                        inner: GroupInner::new(Gid(sid), name),
+                    });
+                } else {
+                    sinf_debug!("Failed to resolve the SID for group {name:?}");
+                }
             }
             if res != ERROR_MORE_DATA.0 {
                 break;
@@ -81,4 +86,23 @@ pub(crate) fn get_groups(groups: &mut Vec<Group>) {
 
 pub(crate) fn new_groups() -> Result<Vec<Group>, Error> {
     Ok(Vec::new())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::get_groups;
+    use crate::Group;
+
+    #[test]
+    fn local_groups_have_security_identifiers() {
+        let mut groups: Vec<Group> = Vec::new();
+        get_groups(&mut groups);
+        for group in &groups {
+            assert!(
+                !group.id().to_string().is_empty(),
+                "group {:?} has no SID",
+                group.name()
+            );
+        }
+    }
 }

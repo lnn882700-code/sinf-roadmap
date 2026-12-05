@@ -49,7 +49,7 @@ pub(super) fn chassis() -> Option<Chassis> {
     })
 }
 
-#[cfg(feature = "fuzzing")]
+#[cfg(all(feature = "fuzzing", target_os = "linux"))]
 pub(super) fn fuzz_parse_memory(data: &[u8]) -> usize {
     parse_memory_devices(data).len()
 }
