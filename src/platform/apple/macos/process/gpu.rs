@@ -1,3 +1,4 @@
+#[cfg(feature = "gpu")]
 use super::ProcessInner;
 
 #[cfg(feature = "gpu")]
