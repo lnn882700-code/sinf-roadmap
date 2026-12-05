@@ -5,7 +5,7 @@ use crate::{Error, Gid, Group, Uid, User};
 use windows::Win32::Foundation::{ERROR_MORE_DATA, LUID};
 use windows::Win32::NetworkManagement::NetManagement::{
     FILTER_NORMAL_ACCOUNT, MAX_PREFERRED_LENGTH, NERR_Success, NetUserEnum, NetUserGetInfo,
-    USER_INFO_0, USER_INFO_23,
+    USER_INFO_0, USER_INFO_4, USER_INFO_23,
 };
 use windows::Win32::Security::Authentication::Identity::{
     LsaEnumerateLogonSessions, LsaGetLogonSessionData, SECURITY_LOGON_SESSION_DATA,
@@ -17,16 +17,33 @@ mod groups;
 
 use self::groups::{LsaBuffer, NetApiBuffer, get_groups_for_user};
 
+fn primary_group_sid(user_name: PCWSTR) -> Option<Gid> {
+    unsafe {
+        let mut info: NetApiBuffer<USER_INFO_4> = Default::default();
+        if NetUserGetInfo(PCWSTR::null(), user_name, 4, info.inner_mut_as_bytes()) != NERR_Success
+            || info.0.is_null()
+        {
+            return None;
+        }
+        let info = &*info.0;
+        if info.usri4_primary_group_id == 0 {
+            return None;
+        }
+        let user_sid = Sid::from_psid(info.usri4_user_sid)?;
+        user_sid.with_rid(info.usri4_primary_group_id).map(Gid)
+    }
+}
+
 pub(crate) struct UserInner {
     pub(crate) uid: Uid,
-    pub(crate) gid: Gid,
+    pub(crate) gid: Option<Gid>,
     pub(crate) name: String,
     c_user_name: Option<Vec<u16>>,
     is_local: bool,
 }
 
 impl UserInner {
-    fn new(uid: Uid, name: String, c_name: PCWSTR, is_local: bool) -> Self {
+    fn new(uid: Uid, gid: Option<Gid>, name: String, c_name: PCWSTR, is_local: bool) -> Self {
         let c_user_name = if c_name.is_null() {
             None
         } else {
@@ -34,7 +51,7 @@ impl UserInner {
         };
         Self {
             uid,
-            gid: Gid(0),
+            gid,
             name,
             c_user_name,
             is_local,
@@ -45,8 +62,8 @@ impl UserInner {
         &self.uid
     }
 
-    pub(crate) fn group_id(&self) -> Gid {
-        self.gid
+    pub(crate) fn group_id(&self) -> Option<Gid> {
+        self.gid.clone()
     }
 
     pub(crate) fn name(&self) -> &str {
@@ -109,13 +126,10 @@ pub(crate) fn get_users(users: &mut Vec<User>) {
                         let name = sid
                             .account_name()
                             .unwrap_or_else(|| to_utf8_str(entry.usri0_name));
+                        let c_name = PCWSTR(entry.usri0_name.0 as *const _);
+                        let gid = primary_group_sid(c_name);
                         users.push(User {
-                            inner: UserInner::new(
-                                Uid(sid),
-                                name,
-                                PCWSTR(entry.usri0_name.0 as *const _),
-                                true,
-                            ),
+                            inner: UserInner::new(Uid(sid), gid, name, c_name, true),
                         });
                     }
                 }
@@ -172,8 +186,11 @@ pub(crate) fn get_users(users: &mut Vec<User>) {
                         })
                     });
 
+                    let mut name_wide: Vec<u16> = name.encode_utf16().collect();
+                    name_wide.push(0);
+                    let gid = primary_group_sid(PCWSTR::from_raw(name_wide.as_ptr()));
                     users.push(User {
-                        inner: UserInner::new(Uid(sid), name, PCWSTR::null(), false),
+                        inner: UserInner::new(Uid(sid), gid, name, PCWSTR::null(), false),
                     });
                 }
             }

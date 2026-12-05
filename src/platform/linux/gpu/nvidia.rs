@@ -46,6 +46,13 @@ type NvmlDeviceGetPciInfo = unsafe extern "C" fn(NvmlDeviceHandle, *mut NvmlPciI
 const NVML_SUCCESS: NvmlReturn = 0;
 const NVML_DEVICE_NAME_V2_BUFFER_SIZE: usize = 96;
 
+// SAFETY: NVML is documented as thread-safe. `NvmlLib` only exposes shared
+// access through `get_nvidia_gpus`, and every mutation requires `&mut Gpus`.
+unsafe impl Send for NvmlLib {}
+// SAFETY: See the `Send` impl above; no shared reference can call a mutating
+// NVML entry point.
+unsafe impl Sync for NvmlLib {}
+
 pub(crate) struct NvmlLib {
     lib_handle: *mut c_void,
     init: NvmlInitFn,

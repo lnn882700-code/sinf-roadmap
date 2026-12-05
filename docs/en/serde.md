@@ -1,6 +1,7 @@
 # serde support
 
-Enable the `serde` feature to serialize and deserialize the public types.
+Enable the optional `serde` feature to serialize snapshots and value types.
+Without this feature the crate does not depend on `serde`.
 
 ```toml
 [dependencies]
@@ -17,9 +18,41 @@ if let Ok(mut sys) = System::new_all() {
 }
 ```
 
-Most public types implement `Serialize` and `Deserialize`. Types that cannot
-be reconstructed from data (opaque platform handles) are serialized through
-their public representation.
+## Serialization contract
 
-Note: the `serde` feature was previously exposed as a crate-level document
-snippet; it is now documented here.
+- Live snapshots implement `Serialize`: `System`, `Process`, `Cpu`, `Disk`,
+  `Component`, `Gpu`, `NetworkData`, `User`, `Group`, `Motherboard` and their
+  collection wrappers.
+- `Hardware` and the hardware inventory types implement both `Serialize` and
+  `Deserialize`.
+- `Networks` is serialized as an object keyed by interface name.
+- `Pid` is always a JSON number. `Uid` and `Gid` are always JSON strings.
+- Unavailable values are `null`. The serializer never emits `Result` values.
+  On Windows, `User.group_id` is a group SID or `null` when it cannot be resolved.
+- `Disk` exposes `kind`, `id`, `name`, `file_system`, `mount_point`,
+  `total_space`, `available_space`, `is_removable`, `is_read_only` and `usage`.
+- `Process` includes the environment, executable, working directory and root
+  path when available.
+
+`Process`, `Disk`, `NetworkData`, `User`, `Component`, `Gpu` and the other live
+snapshots are serialization-only: they contain opaque platform state and do not
+implement `Deserialize`.
+
+## Deserialization contract
+
+These value types implement both `Serialize` and `Deserialize`:
+
+`MacAddr`, `IpNetwork`, `InterfaceOperationalState`, `PCI`, `DiskKind`, `Signal`,
+`ProcessStatus`, `ThreadKind`, `KillError`, `DiskUsage`, `LoadAvg`,
+`CGroupLimits`, `Hardware` and the hardware inventory types.
+
+## Privacy
+
+`Process` serialization includes `environ`, `exe`, `cwd` and `root`. These fields
+can expose credentials or other sensitive host data. Redact them before writing
+snapshots to logs, telemetry or shared storage.
+
+## Stability
+
+The JSON field names and types above are part of the public API. Changing them
+requires a semver-breaking release.

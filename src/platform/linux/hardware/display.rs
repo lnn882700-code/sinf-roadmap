@@ -25,7 +25,7 @@ pub(super) fn load() -> Vec<Display> {
     displays
 }
 
-#[cfg(feature = "fuzzing")]
+#[cfg(all(feature = "fuzzing", target_os = "linux"))]
 pub(super) fn fuzz_parse_edid(data: &[u8]) -> bool {
     parse_edid("fuzz", data).is_some()
 }

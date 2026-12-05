@@ -34,6 +34,7 @@ jobs:
             RUSTFLAGS=-Dwarnings cargo check --no-default-features --features debug,serde,system,disk,component,network,user,gpu,hardware,multithread
             cargo clippy --features serde -- -D warnings
             FREEBSD_CI=1 cargo test -- --test-threads=1
+            FREEBSD_CI=1 cargo test --features serde -- --test-threads=1
 
   netbsd:
     name: NetBSD
@@ -59,3 +60,4 @@ jobs:
             RUSTFLAGS=-Dwarnings cargo check --no-default-features --features debug,serde,system,disk,component,network,user,gpu,hardware,multithread
             cargo clippy --features serde -- -D warnings
             NETBSD_CI=1 cargo test -- --test-threads=1
+            NETBSD_CI=1 cargo test --features serde -- --test-threads=1

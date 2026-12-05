@@ -255,7 +255,7 @@ mod tests;
 pub(crate) use self::inner::compute_cpu_usage;
 pub(crate) use self::refresh::refresh_procs;
 
-#[cfg(feature = "fuzzing")]
+#[cfg(all(feature = "fuzzing", target_os = "linux"))]
 pub(crate) fn fuzz_parse_stat(data: &[u8]) {
     let _ = self::refresh::parse_stat_file(data, None);
     let _ = self::refresh::split_content(data);

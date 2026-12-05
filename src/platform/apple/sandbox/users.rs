@@ -7,8 +7,8 @@ impl UserInner {
         &Uid(0)
     }
 
-    pub(crate) fn group_id(&self) -> Gid {
-        Gid(0)
+    pub(crate) fn group_id(&self) -> Option<Gid> {
+        None
     }
 
     pub(crate) fn name(&self) -> &str {

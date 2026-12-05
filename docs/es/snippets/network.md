@@ -1,13 +1,14 @@
 # Lectura de información de red
 
-```rust,ignore
+```rust,no_run
+# fn main() -> Result<(), Box<dyn std::error::Error>> {
 use sinf::network::Networks;
 
 let networks = Networks::new_with_refreshed_list()?;
 for (name, data) in &networks {
     println!(
         "{}: down {} B / up {} B",
-        name.display(),
+        name.to_string_lossy(),
         data.total_received(),
         data.total_transmitted(),
     );
@@ -16,6 +17,8 @@ for (name, data) in &networks {
         println!("ip: {ip}");
     }
 }
+# Ok(())
+# }
 ```
 
 `received()` y `transmitted()` devuelven el delta desde el refresco anterior;

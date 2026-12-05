@@ -247,7 +247,7 @@ mod update;
 use self::ids::{Ids, get_uid_and_gid_and_tgid};
 #[cfg(feature = "gpu")]
 pub(super) use self::parse::parse_ascii_checked_u64;
-#[cfg(any(test, feature = "fuzzing"))]
+#[cfg(any(test, all(feature = "fuzzing", target_os = "linux")))]
 pub(super) use self::parse::split_content;
 pub(super) use self::parse::{Parts, parse_ascii_checked_usize, parse_stat_file};
 use self::update::_get_process_data;

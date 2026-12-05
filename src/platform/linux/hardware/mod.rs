@@ -11,12 +11,12 @@ mod usb;
 use crate::Error;
 use crate::hardware::Hardware;
 
-#[cfg(feature = "fuzzing")]
+#[cfg(all(feature = "fuzzing", target_os = "linux"))]
 pub(crate) fn fuzz_dmi(data: &[u8]) -> usize {
     dmi::fuzz_parse_memory(data)
 }
 
-#[cfg(feature = "fuzzing")]
+#[cfg(all(feature = "fuzzing", target_os = "linux"))]
 pub(crate) fn fuzz_edid(data: &[u8]) -> bool {
     display::fuzz_parse_edid(data)
 }

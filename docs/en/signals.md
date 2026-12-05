@@ -15,7 +15,7 @@ println!("supported: {:?}", SUPPORTED_SIGNALS);
 use sinf::{ system::Pid, system::System };
 
 let mut sys = System::new().unwrap();
-sys.refresh_processes();
+sys.refresh_processes(sinf::system::ProcessesToUpdate::All, false);
 
 if let Some(process) = sys.process(Pid::from(42)) {
     match process.kill_with(sinf::system::Signal::Kill) {

@@ -1,4 +1,310 @@
+use std::collections::BTreeSet;
+
+#[allow(dead_code)]
+fn keys(value: &serde_json::Value) -> BTreeSet<&str> {
+    match value {
+        serde_json::Value::Object(map) => map.keys().map(String::as_str).collect(),
+        other => panic!("expected an object, found `{other:?}`"),
+    }
+}
+
+#[allow(dead_code)]
+fn assert_keys(value: &serde_json::Value, expected: &[&str]) {
+    let actual = keys(value);
+    let expected = expected.iter().copied().collect::<BTreeSet<_>>();
+    assert_eq!(actual, expected, "unexpected JSON object keys");
+}
+
 #[test]
+#[cfg(feature = "system")]
+fn test_serde_pid_is_a_number() {
+    let value = serde_json::to_value(crate::Pid::from(42)).expect("failed to serialize `Pid`");
+    assert_eq!(value, serde_json::json!(42));
+}
+
+#[test]
+#[cfg(feature = "disk")]
+fn test_serde_disk_schema() {
+    let disk = crate::Disk {
+        inner: crate::DiskInner::default(),
+    };
+    let value = serde_json::to_value(&disk).expect("failed to serialize `Disk`");
+    assert_keys(
+        &value,
+        &[
+            "kind",
+            "id",
+            "name",
+            "file_system",
+            "mount_point",
+            "total_space",
+            "available_space",
+            "is_removable",
+            "is_read_only",
+            "usage",
+        ],
+    );
+}
+
+#[test]
+#[cfg(feature = "network")]
+fn test_serde_networks_is_a_map() {
+    let Ok(networks) = crate::Networks::new() else {
+        return;
+    };
+    let value = serde_json::to_value(&networks).expect("failed to serialize `Networks`");
+    assert!(matches!(value, serde_json::Value::Object(_)));
+}
+
+#[test]
+#[cfg(feature = "network")]
+fn test_serde_network_data_schema() {
+    let Ok(networks) = crate::Networks::new_with_refreshed_list() else {
+        return;
+    };
+    let Some(data) = networks.iter().next().map(|(_, data)| data) else {
+        return;
+    };
+    let value = serde_json::to_value(data).expect("failed to serialize `NetworkData`");
+    assert_keys(
+        &value,
+        &[
+            "received",
+            "total_received",
+            "transmitted",
+            "total_transmitted",
+            "packets_received",
+            "total_packets_received",
+            "packets_transmitted",
+            "total_packets_transmitted",
+            "errors_on_received",
+            "total_errors_on_received",
+            "errors_on_transmitted",
+            "total_errors_on_transmitted",
+            "mac_address",
+            "ip_networks",
+            "mtu",
+            "transmit_link_speed",
+            "receive_link_speed",
+            "operational_state",
+        ],
+    );
+}
+
+#[test]
+#[cfg(feature = "system")]
+fn test_serde_system_schema() {
+    let Ok(system) = crate::System::new() else {
+        return;
+    };
+    let value = serde_json::to_value(&system).expect("failed to serialize `System`");
+    assert_keys(
+        &value,
+        &[
+            "global_cpu_usage",
+            "cpus",
+            "physical_core_count",
+            "total_memory",
+            "free_memory",
+            "available_memory",
+            "used_memory",
+            "total_swap",
+            "free_swap",
+            "used_swap",
+            "uptime",
+            "boot_time",
+            "load_average",
+            "name",
+            "kernel_version",
+            "os_version",
+            "long_os_version",
+            "distribution_id",
+            "distribution_id_like",
+            "kernel_long_version",
+            "host_name",
+            "cpu_arch",
+            "open_files_limit",
+            "cgroup_limits",
+        ],
+    );
+}
+
+#[test]
+#[cfg(feature = "system")]
+fn test_serde_process_schema() {
+    let Ok(mut system) = crate::System::new() else {
+        return;
+    };
+    system.refresh_processes(crate::ProcessesToUpdate::All, false);
+    let Some(process) = system.processes().values().next() else {
+        return;
+    };
+    let value = serde_json::to_value(process).expect("failed to serialize `Process`");
+    let mut expected = vec![
+        "name",
+        "cmd",
+        "exe",
+        "pid",
+        "cgroup_limits",
+        "environ",
+        "cwd",
+        "root",
+        "memory",
+        "virtual_memory",
+        "parent",
+        "status",
+        "start_time",
+        "run_time",
+        "cpu_usage",
+        "accumulated_cpu_time",
+        "disk_usage",
+        "user_id",
+        "effective_user_id",
+        "group_id",
+        "effective_group_id",
+        "session_id",
+        "tasks",
+        "thread_kind",
+        "exists",
+        "open_files",
+        "open_files_limit",
+    ];
+    #[cfg(feature = "gpu")]
+    expected.extend(["gpu_usage", "gpu_memory"]);
+    assert_keys(&value, &expected);
+}
+
+#[test]
+#[cfg(feature = "hardware")]
+fn test_serde_hardware_schema_and_round_trip() {
+    let hardware = crate::hardware::Hardware {
+        bios: None,
+        board: None,
+        chassis: None,
+        memory_devices: Vec::new(),
+        network_devices: Vec::new(),
+        pci_devices: Vec::new(),
+        usb_devices: Vec::new(),
+        batteries: Vec::new(),
+        sensors: Vec::new(),
+        displays: Vec::new(),
+        storage_devices: Vec::new(),
+    };
+    let value = serde_json::to_value(&hardware).expect("failed to serialize `Hardware`");
+    assert_keys(
+        &value,
+        &[
+            "bios",
+            "board",
+            "chassis",
+            "memory_devices",
+            "network_devices",
+            "pci_devices",
+            "usb_devices",
+            "batteries",
+            "sensors",
+            "displays",
+            "storage_devices",
+        ],
+    );
+    round_trip(hardware);
+}
+
+#[test]
+#[cfg(feature = "system")]
+fn test_serde_cgroup_limits_round_trip() {
+    round_trip(crate::CGroupLimits {
+        total_memory: 1024,
+        free_memory: 512,
+        free_swap: 256,
+        rss: 128,
+    });
+}
+
+#[test]
+#[cfg(feature = "system")]
+fn test_serde_load_average_round_trip() {
+    round_trip(crate::LoadAvg {
+        one: 0.5,
+        five: 0.25,
+        fifteen: 0.125,
+    });
+}
+
+#[test]
+#[cfg(feature = "system")]
+fn test_serde_kill_error_round_trip() {
+    round_trip(crate::KillError::SignalDoesNotExist);
+    round_trip(crate::KillError::FailedToSendSignal);
+}
+
+#[test]
+#[cfg(any(feature = "disk", feature = "system"))]
+fn test_serde_disk_usage_round_trip() {
+    round_trip(crate::DiskUsage {
+        total_written_bytes: 4096,
+        written_bytes: 1024,
+        total_read_bytes: 2048,
+        read_bytes: 512,
+    });
+}
+
+#[test]
+#[cfg(feature = "network")]
+fn test_serde_interface_operational_state_round_trip() {
+    use crate::InterfaceOperationalState;
+
+    for state in [
+        InterfaceOperationalState::Up,
+        InterfaceOperationalState::Down,
+        InterfaceOperationalState::Testing,
+        InterfaceOperationalState::Unknown,
+        InterfaceOperationalState::Dormant,
+        InterfaceOperationalState::NotPresent,
+        InterfaceOperationalState::LowerLayerDown,
+        InterfaceOperationalState::Other,
+    ] {
+        round_trip(state);
+    }
+}
+
+#[test]
+#[cfg(feature = "user")]
+fn test_serde_user_ids_serialize_as_strings() {
+    let Ok(users) = crate::Users::new_with_refreshed_list() else {
+        return;
+    };
+    let Some(user) = users.iter().next() else {
+        return;
+    };
+    assert!(
+        serde_json::to_value(user.id())
+            .expect("failed to serialize `Uid`")
+            .is_string()
+    );
+    if let Some(group_id) = user.group_id() {
+        assert!(
+            serde_json::to_value(group_id)
+                .expect("failed to serialize `Gid`")
+                .is_string()
+        );
+    }
+}
+
+#[test]
+fn test_serde_error_shapes() {
+    let unsupported = serde_json::to_value(crate::Error::Unsupported).unwrap();
+    assert_eq!(unsupported, serde_json::json!("Unsupported"));
+
+    let io = serde_json::to_value(crate::Error::Io(std::io::Error::other("boom"))).unwrap();
+    assert!(matches!(io, serde_json::Value::Object(ref map) if map.contains_key("Io")));
+
+    let other = serde_json::to_value(crate::Error::from("boom")).unwrap();
+    assert!(matches!(other, serde_json::Value::Object(ref map) if map.contains_key("Other")));
+}
+
+#[test]
+#[cfg(feature = "system")]
 fn test_serde_process_name() {
     let Ok(mut s) = crate::System::new() else {
         return;

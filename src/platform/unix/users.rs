@@ -27,8 +27,8 @@ impl UserInner {
         &self.uid
     }
 
-    pub(crate) fn group_id(&self) -> Gid {
-        self.gid
+    pub(crate) fn group_id(&self) -> Option<Gid> {
+        Some(self.gid)
     }
 
     pub(crate) fn name(&self) -> &str {

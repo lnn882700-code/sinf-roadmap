@@ -3,7 +3,8 @@
 `RefreshKind` selects what a `System` refreshes. Start from `nothing` and add
 only the parts you need, or use `everything`:
 
-```rust,ignore
+```rust,no_run
+# fn main() -> Result<(), Box<dyn std::error::Error>> {
 use sinf::system::{
     CpuRefreshKind, MemoryRefreshKind, ProcessRefreshKind, ProcessesToUpdate,
     RefreshKind, System, UpdateKind,
@@ -21,6 +22,8 @@ sys.refresh_processes_specifics(
     true,
     ProcessRefreshKind::nothing().with_cmd(UpdateKind::Always),
 );
+# Ok(())
+# }
 ```
 
 `UpdateKind::OnlyIfNotSet` avoids expensive lookups when the value is already

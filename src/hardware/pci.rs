@@ -1,4 +1,5 @@
 /// A PCI device.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PciDevice {
     /// PCI address.

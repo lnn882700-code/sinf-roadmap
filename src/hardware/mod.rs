@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+#![doc = include_str!("../../docs/snippets/hardware.md")]
 
 //! Hardware inventory: firmware, PCI, USB, power, sensors, displays and storage.
 
@@ -23,6 +24,7 @@ pub use self::usb::UsbDevice;
 use crate::Error;
 
 /// Hardware inventory collected from the operating system.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, PartialEq)]
 pub struct Hardware {
     /// BIOS information.

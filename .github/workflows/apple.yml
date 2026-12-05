@@ -29,6 +29,7 @@ jobs:
           RUSTFLAGS=-Dwarnings cargo check --features apple-sandbox
           cargo clippy --features serde -- -D warnings
           APPLE_CI=1 cargo test -- --test-threads=1
+          APPLE_CI=1 cargo test --features serde -- --test-threads=1
 
   ios-sim:
     name: iOS simulator

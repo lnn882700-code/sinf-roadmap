@@ -2,9 +2,11 @@
 
 use sinf::hardware::Hardware;
 
+mod common;
+
 #[test]
 fn hardware_inventory() {
-    let Ok(hardware) = Hardware::new() else {
+    let Some(hardware) = common::skip_unsupported(Hardware::new()) else {
         return;
     };
     let _ = hardware.bios;
@@ -22,7 +24,7 @@ fn hardware_inventory() {
 
 #[test]
 fn hardware_refresh() {
-    let Ok(mut hardware) = Hardware::new() else {
+    let Some(mut hardware) = common::skip_unsupported(Hardware::new()) else {
         return;
     };
     hardware.refresh();

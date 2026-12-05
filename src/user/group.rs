@@ -14,6 +14,8 @@ pub struct Group {
 
 impl Group {
     /// Returns the group ID.
+    ///
+    /// On Windows this is the group security identifier (SID).
     pub fn id(&self) -> &Gid {
         self.inner.id()
     }

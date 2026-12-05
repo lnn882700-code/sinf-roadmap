@@ -1,4 +1,5 @@
 /// A connected display.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Display {
     /// Connector name.

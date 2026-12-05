@@ -1,4 +1,5 @@
 /// BIOS information.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Bios {
     /// BIOS vendor.
@@ -10,6 +11,7 @@ pub struct Bios {
 }
 
 /// Motherboard information.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Board {
     /// Board vendor.
@@ -25,6 +27,7 @@ pub struct Board {
 }
 
 /// Chassis information.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Chassis {
     /// Chassis vendor.
@@ -38,6 +41,7 @@ pub struct Chassis {
 }
 
 /// A memory module reported by SMBIOS.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MemoryDevice {
     /// Device locator.

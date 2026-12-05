@@ -1,6 +1,7 @@
 # Lectura de información de procesos
 
-```rust,ignore
+```rust,no_run
+# fn main() -> Result<(), Box<dyn std::error::Error>> {
 use sinf::system::{Pid, System};
 
 let sys = System::new_all()?;
@@ -13,15 +14,27 @@ println!("exe:   {:?}", process.exe());
 println!("cmd:   {:?}", process.cmd());
 println!("usage: {}%", process.cpu_usage());
 println!("disk:  {:?}", process.disk_usage());
+# Ok(())
+# }
 ```
 
 Para detener un proceso y esperar a que termine:
 
-```rust,ignore
+```rust,no_run
+# fn main() -> Result<(), Box<dyn std::error::Error>> {
+use sinf::system::{Pid, System};
+
+let sys = System::new_all()?;
+let Some(process) = sys.process(Pid::from(1337)) else {
+    return Ok(());
+};
 if process.kill() {
-    let status = process.wait()?;
-    println!("exited with {status:?}");
+    if let Some(status) = process.wait() {
+        println!("exited with {status:?}");
+    }
 }
+# Ok(())
+# }
 ```
 
 Los procesos se refrescan con `System::refresh_processes` o

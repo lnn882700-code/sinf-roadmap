@@ -1,148 +1,155 @@
-#[allow(unused_imports)]
-use serde::{Serialize, Serializer, ser::SerializeStruct, ser::SerializeTupleVariant};
+use serde::ser::SerializeStruct;
+use serde::{Serialize, Serializer};
 
-use super::{SerializeField, serialize_struct};
-
-#[cfg(feature = "system")]
 impl Serialize for crate::Pid {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
     {
-        serializer.serialize_newtype_struct("Pid", &self.to_string())
+        serializer.serialize_u32(self.as_u32())
     }
 }
 
-#[cfg(feature = "system")]
 impl Serialize for crate::Process {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
     {
-        let fields: Vec<Box<SerializeField<S>>> = vec![
-            Box::new(|s| s.serialize_field("name", &self.name().to_string_lossy())),
-            Box::new(|s| s.serialize_field("cmd", &self.cmd())),
-            Box::new(|s| s.serialize_field("exe", &self.exe())),
-            Box::new(|s| s.serialize_field("pid", &self.pid().as_u32())),
-            Box::new(|s| s.serialize_field("environ", &self.environ())),
-            Box::new(|s| s.serialize_field("cwd", &self.cwd())),
-            Box::new(|s| s.serialize_field("root", &self.root())),
-            Box::new(|s| s.serialize_field("memory", &self.memory())),
-            Box::new(|s| s.serialize_field("virtual_memory", &self.virtual_memory())),
-            Box::new(|s| s.serialize_field("parent", &self.parent())),
-            Box::new(|s| s.serialize_field("status", &self.status())),
-            Box::new(|s| s.serialize_field("start_time", &self.start_time())),
-            Box::new(|s| s.serialize_field("run_time", &self.run_time())),
-            Box::new(|s| s.serialize_field("cpu_usage", &self.cpu_usage())),
-            Box::new(|s| s.serialize_field("accumulated_cpu_time", &self.accumulated_cpu_time())),
-            Box::new(|s| s.serialize_field("disk_usage", &self.disk_usage())),
-            Box::new(|s| s.serialize_field("user_id", &self.user_id())),
-            Box::new(|s| s.serialize_field("group_id", &self.group_id())),
-            Box::new(|s| s.serialize_field("session_id", &self.session_id())),
-        ];
-        serialize_struct::<S>("Process", serializer, fields)
+        #[cfg(feature = "gpu")]
+        let len = 29;
+        #[cfg(not(feature = "gpu"))]
+        let len = 27;
+
+        let mut state = serializer.serialize_struct("Process", len)?;
+        state.serialize_field("name", &self.name().to_string_lossy())?;
+        state.serialize_field("cmd", &self.cmd())?;
+        state.serialize_field("exe", &self.exe())?;
+        state.serialize_field("pid", &self.pid())?;
+        state.serialize_field("cgroup_limits", &self.cgroup_limits())?;
+        state.serialize_field("environ", &self.environ())?;
+        state.serialize_field("cwd", &self.cwd())?;
+        state.serialize_field("root", &self.root())?;
+        state.serialize_field("memory", &self.memory())?;
+        state.serialize_field("virtual_memory", &self.virtual_memory())?;
+        state.serialize_field("parent", &self.parent())?;
+        state.serialize_field("status", &self.status())?;
+        state.serialize_field("start_time", &self.start_time())?;
+        state.serialize_field("run_time", &self.run_time())?;
+        state.serialize_field("cpu_usage", &self.cpu_usage())?;
+        state.serialize_field("accumulated_cpu_time", &self.accumulated_cpu_time())?;
+        state.serialize_field("disk_usage", &self.disk_usage())?;
+        state.serialize_field("user_id", &self.user_id())?;
+        state.serialize_field("effective_user_id", &self.effective_user_id())?;
+        state.serialize_field("group_id", &self.group_id())?;
+        state.serialize_field("effective_group_id", &self.effective_group_id())?;
+        state.serialize_field("session_id", &self.session_id())?;
+        state.serialize_field("tasks", &self.tasks())?;
+        state.serialize_field("thread_kind", &self.thread_kind())?;
+        state.serialize_field("exists", &self.exists())?;
+        state.serialize_field("open_files", &self.open_files())?;
+        state.serialize_field("open_files_limit", &self.open_files_limit())?;
+        #[cfg(feature = "gpu")]
+        {
+            state.serialize_field("gpu_usage", &self.gpu_usage())?;
+            state.serialize_field("gpu_memory", &self.gpu_memory())?;
+        }
+        state.end()
     }
 }
 
-#[cfg(feature = "system")]
 impl Serialize for crate::Cpu {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
     {
-        let fields: Vec<Box<SerializeField<S>>> = vec![
-            Box::new(|s| s.serialize_field("usage", &self.usage())),
-            Box::new(|s| s.serialize_field("name", &self.name())),
-            Box::new(|s| s.serialize_field("vendor_id", &self.vendor_id())),
-            Box::new(|s| s.serialize_field("brand", &self.brand())),
-            Box::new(|s| s.serialize_field("frequency", &self.frequency())),
-        ];
-        serialize_struct::<S>("Cpu", serializer, fields)
+        serialize_struct!(
+            serializer,
+            "Cpu",
+            5,
+            "usage" => self.usage(),
+            "name" => self.name(),
+            "vendor_id" => self.vendor_id(),
+            "brand" => self.brand(),
+            "frequency" => self.frequency(),
+        )
     }
 }
 
-#[cfg(feature = "system")]
 impl Serialize for crate::System {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
     {
-        let fields: Vec<Box<SerializeField<S>>> = vec![
-            Box::new(|s| s.serialize_field("global_cpu_usage", &self.global_cpu_usage())),
-            Box::new(|s| s.serialize_field("cpus", &self.cpus())),
-            Box::new(|s| s.serialize_field("physical_core_count", &Self::physical_core_count())),
-            Box::new(|s| s.serialize_field("total_memory", &self.total_memory())),
-            Box::new(|s| s.serialize_field("free_memory", &self.free_memory())),
-            Box::new(|s| s.serialize_field("available_memory", &self.available_memory())),
-            Box::new(|s| s.serialize_field("used_memory", &self.used_memory())),
-            Box::new(|s| s.serialize_field("total_swap", &self.total_swap())),
-            Box::new(|s| s.serialize_field("free_swap", &self.free_swap())),
-            Box::new(|s| s.serialize_field("used_swap", &self.used_swap())),
-            Box::new(|s| s.serialize_field("uptime", &Self::uptime().ok())),
-            Box::new(|s| s.serialize_field("boot_time", &Self::boot_time().ok())),
-            Box::new(|s| s.serialize_field("load_average", &Self::load_average().ok())),
-            Box::new(|s| s.serialize_field("name", &Self::name())),
-            Box::new(|s| s.serialize_field("kernel_version", &Self::kernel_version())),
-            Box::new(|s| s.serialize_field("os_version", &Self::os_version())),
-            Box::new(|s| s.serialize_field("long_os_version", &Self::long_os_version())),
-            Box::new(|s| s.serialize_field("distribution_id", &Self::distribution_id())),
-            Box::new(|s| s.serialize_field("host_name", &Self::host_name())),
-        ];
-        serialize_struct::<S>("System", serializer, fields)
+        serialize_struct!(
+            serializer,
+            "System",
+            24,
+            "global_cpu_usage" => self.global_cpu_usage(),
+            "cpus" => self.cpus(),
+            "physical_core_count" => Self::physical_core_count().ok(),
+            "total_memory" => self.total_memory(),
+            "free_memory" => self.free_memory(),
+            "available_memory" => self.available_memory(),
+            "used_memory" => self.used_memory(),
+            "total_swap" => self.total_swap(),
+            "free_swap" => self.free_swap(),
+            "used_swap" => self.used_swap(),
+            "uptime" => Self::uptime().ok(),
+            "boot_time" => Self::boot_time().ok(),
+            "load_average" => Self::load_average().ok(),
+            "name" => Self::name().ok(),
+            "kernel_version" => Self::kernel_version().ok(),
+            "os_version" => Self::os_version().ok(),
+            "long_os_version" => Self::long_os_version().ok(),
+            "distribution_id" => Self::distribution_id(),
+            "distribution_id_like" => Self::distribution_id_like(),
+            "kernel_long_version" => Self::kernel_long_version().ok(),
+            "host_name" => Self::host_name().ok(),
+            "cpu_arch" => Self::cpu_arch(),
+            "open_files_limit" => Self::open_files_limit().ok(),
+            "cgroup_limits" => self.cgroup_limits(),
+        )
     }
 }
-#[cfg(feature = "system")]
+
 impl Serialize for crate::Motherboard {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
     {
-        let fields: Vec<Box<SerializeField<S>>> = vec![
-            Box::new(|s| s.serialize_field("name", &self.name())),
-            Box::new(|s| s.serialize_field("vendor_name", &self.vendor_name())),
-            Box::new(|s| s.serialize_field("version", &self.version())),
-            Box::new(|s| s.serialize_field("serial_number", &self.serial_number())),
-            Box::new(|s| s.serialize_field("asset_tag", &self.asset_tag())),
-        ];
-        serialize_struct::<S>("Motherboard", serializer, fields)
+        serialize_struct!(
+            serializer,
+            "Motherboard",
+            5,
+            "name" => self.name(),
+            "vendor_name" => self.vendor_name(),
+            "version" => self.version(),
+            "serial_number" => self.serial_number(),
+            "asset_tag" => self.asset_tag(),
+        )
     }
 }
 
-#[cfg(feature = "system")]
 impl Serialize for crate::Product {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
     {
-        let fields: Vec<Box<SerializeField<S>>> = vec![
-            Box::new(|s| s.serialize_field("name", &Self::name())),
-            Box::new(|s| s.serialize_field("family", &Self::family())),
-            Box::new(|s| s.serialize_field("serial_number", &Self::serial_number())),
-            Box::new(|s| s.serialize_field("stock_keeping_unit", &Self::stock_keeping_unit())),
-            Box::new(|s| s.serialize_field("uuid", &Self::uuid())),
-            Box::new(|s| s.serialize_field("version", &Self::version())),
-            Box::new(|s| s.serialize_field("vendor_name", &Self::vendor_name())),
-        ];
-        serialize_struct::<S>("Product", serializer, fields)
+        serialize_struct!(
+            serializer,
+            "Product",
+            7,
+            "name" => Self::name().ok(),
+            "family" => Self::family().ok(),
+            "serial_number" => Self::serial_number().ok(),
+            "stock_keeping_unit" => Self::stock_keeping_unit().ok(),
+            "uuid" => Self::uuid().ok(),
+            "version" => Self::version().ok(),
+            "vendor_name" => Self::vendor_name().ok(),
+        )
     }
 }
 
-#[cfg(feature = "system")]
-impl Serialize for crate::CGroupLimits {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
-        let fields: Vec<Box<SerializeField<S>>> = vec![
-            Box::new(|s| s.serialize_field("total_memory", &self.total_memory)),
-            Box::new(|s| s.serialize_field("free_memory", &self.free_memory)),
-            Box::new(|s| s.serialize_field("free_swap", &self.free_swap)),
-        ];
-        serialize_struct::<S>("CGroupLimits", serializer, fields)
-    }
-}
-
-#[cfg(feature = "system")]
 impl Serialize for crate::ThreadKind {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
@@ -157,7 +164,6 @@ impl Serialize for crate::ThreadKind {
     }
 }
 
-#[cfg(feature = "system")]
 impl Serialize for crate::Signal {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
@@ -202,22 +208,6 @@ impl Serialize for crate::Signal {
     }
 }
 
-#[cfg(feature = "system")]
-impl Serialize for crate::LoadAvg {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
-        let fields: Vec<Box<SerializeField<S>>> = vec![
-            Box::new(|s| s.serialize_field("one", &self.one)),
-            Box::new(|s| s.serialize_field("five", &self.five)),
-            Box::new(|s| s.serialize_field("fifteen", &self.fifteen)),
-        ];
-        serialize_struct::<S>("LoadAvg", serializer, fields)
-    }
-}
-
-#[cfg(feature = "system")]
 impl Serialize for crate::ProcessStatus {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
@@ -245,21 +235,5 @@ impl Serialize for crate::ProcessStatus {
         } else {
             serializer.serialize_unit_variant("ProcessStatus", index, variant)
         }
-    }
-}
-
-#[cfg(feature = "system")]
-impl Serialize for crate::DiskUsage {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
-        let fields: Vec<Box<SerializeField<S>>> = vec![
-            Box::new(|s| s.serialize_field("total_written_bytes", &self.total_written_bytes)),
-            Box::new(|s| s.serialize_field("written_bytes", &self.written_bytes)),
-            Box::new(|s| s.serialize_field("total_read_bytes", &self.total_read_bytes)),
-            Box::new(|s| s.serialize_field("read_bytes", &self.read_bytes)),
-        ];
-        serialize_struct::<S>("DiskUsage", serializer, fields)
     }
 }

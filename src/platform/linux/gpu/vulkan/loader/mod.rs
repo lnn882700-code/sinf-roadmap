@@ -9,6 +9,13 @@ mod instance;
 
 use self::instance::try_create_instance;
 
+// SAFETY: `Vulkan` is only mutated through `&mut Gpus`, so a shared reference
+// cannot call an externally synchronized Vulkan function. Moving it to another
+// thread transfers exclusive ownership of the instance and library handle.
+unsafe impl Send for Vulkan {}
+// SAFETY: See the `Send` impl above; shared access only reads cached GPU data.
+unsafe impl Sync for Vulkan {}
+
 pub(crate) struct Vulkan {
     lib_handle: *mut c_void,
     instance: VkInstance,

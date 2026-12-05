@@ -1,4 +1,5 @@
 /// Sensor kind.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SensorKind {
     /// Temperature in °C.
@@ -16,6 +17,7 @@ pub enum SensorKind {
 }
 
 /// A hardware sensor.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, PartialEq)]
 pub struct Sensor {
     /// Stable sensor identifier.

@@ -28,7 +28,7 @@
 
 ## Why sinf
 
-- **Typed, refreshable snapshots** of the local system: no strings, no parsing in user code.
+- **Typed, refreshable snapshots** of the local system, with platform data parsed inside the library.
 - **Modular by domain**: enable only the features you need.
 - **Safe public API**: public modules use `#![forbid(unsafe_code)]`; OS access stays behind safe platform wrappers.
 - **Direct reads**: uses `procfs`/`sysfs`, Win32, IOKit and BSD syscalls. On Linux the default build depends only on `libc`; platform crates are used only on their targets.
@@ -45,7 +45,8 @@
 | FreeBSD, NetBSD | Full backend |
 | Other targets | Rejected at compile time with a clear error |
 
-Minimum supported Rust version: **1.95**.
+Hardware inventory is Linux-only; other platforms return `Error::Unsupported` for
+the `hardware` module. Minimum supported Rust version: **1.95**.
 
 ## Documentation
 
@@ -98,7 +99,7 @@ See the [system guide](https://github.com/rscluster/sinf/blob/main/docs/snippets
 | `network` | yes | Interfaces, addresses and traffic |
 | `user` | yes | Local users and groups |
 | `hardware` | yes | Firmware, PCI, USB, batteries, sensors, displays and storage |
-| `serde` | no | Serialization of public types |
+| `serde` | no | Serialization/deserialization of supported types |
 | `multithread` | no | Parallel refresh with `rayon` |
 
 ## Quality and security

@@ -1,9 +1,11 @@
 #![cfg(feature = "system")]
 
+mod common;
+
 // This test verifies that CPUs are not loaded by default.
 #[test]
 fn test_cpu() {
-    let Ok(mut s) = sinf::system::System::new() else {
+    let Some(mut s) = common::skip_unsupported(sinf::system::System::new()) else {
         return;
     };
     assert!(s.cpus().is_empty());
@@ -11,7 +13,9 @@ fn test_cpu() {
     s.refresh_cpu_all();
     assert!(!s.cpus().is_empty());
 
-    let s = sinf::system::System::new_all().unwrap();
+    let Some(s) = common::skip_unsupported(sinf::system::System::new_all()) else {
+        return;
+    };
     assert!(!s.cpus().is_empty());
 
     assert!(!s.cpus()[0].brand().chars().any(|c| c == '\0'));

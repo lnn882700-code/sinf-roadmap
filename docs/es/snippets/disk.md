@@ -1,6 +1,7 @@
 # Lectura de información de discos
 
-```rust,ignore
+```rust,no_run
+# fn main() -> Result<(), Box<dyn std::error::Error>> {
 use sinf::disk::Disks;
 
 let disks = Disks::new_with_refreshed_list()?;
@@ -13,12 +14,17 @@ for disk in &disks {
         disk.total_space(),
     );
 }
+# Ok(())
+# }
 ```
 
 Para contadores de lectura/escritura, conserva la instancia `Disks` y
 refréscala periódicamente:
 
-```rust,ignore
+```rust,no_run
+# fn main() -> Result<(), Box<dyn std::error::Error>> {
+use sinf::disk::Disks;
+
 let mut disks = Disks::new_with_refreshed_list()?;
 loop {
     std::thread::sleep(std::time::Duration::from_secs(1));
@@ -27,4 +33,6 @@ loop {
         println!("{:?}: {:?}", disk.name(), disk.usage());
     }
 }
+# Ok(())
+# }
 ```

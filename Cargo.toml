@@ -5,10 +5,12 @@ authors = ["Xscriptor <x@xscriptor.com>"]
 description = "Library for obtaining in-depth system information at both the hardware and software levels"
 repository = "https://github.com/rscluster/sinf"
 documentation = "https://docs.rs/sinf"
+readme = "README.md"
 license = "GPL-3.0-or-later"
 rust-version = "1.95"
 exclude = ["/fuzz"]
 keywords = ["disk", "system-information", "network", "cpu", "board"]
+categories = ["hardware-support", "os"]
 edition = "2024"
 
 [features]

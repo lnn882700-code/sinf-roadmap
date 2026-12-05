@@ -198,7 +198,7 @@ mod tests;
 use self::helpers::*;
 use self::stats::*;
 
-#[cfg(feature = "fuzzing")]
+#[cfg(all(feature = "fuzzing", target_os = "linux"))]
 pub(crate) fn fuzz_diskstats(data: &str) -> usize {
     stats::disk_stats_inner(data).len()
 }

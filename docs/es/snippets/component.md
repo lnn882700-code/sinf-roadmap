@@ -1,6 +1,7 @@
 # Lectura de componentes hardware
 
-```rust,ignore
+```rust,no_run
+# fn main() -> Result<(), Box<dyn std::error::Error>> {
 use sinf::component::Components;
 
 let components = Components::new_with_refreshed_list()?;
@@ -12,6 +13,8 @@ for component in &components {
         component.max(),
     );
 }
+# Ok(())
+# }
 ```
 
 No todas las plataformas exponen todos los sensores; los valores no disponibles son `None`.

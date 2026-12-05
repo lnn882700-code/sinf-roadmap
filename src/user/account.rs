@@ -11,9 +11,9 @@ pub struct User {
 
 impl PartialEq for User {
     fn eq(&self, other: &Self) -> bool {
-        self.id() == other.id()
+        self.name() == other.name()
+            && self.id() == other.id()
             && self.group_id() == other.group_id()
-            && self.name() == other.name()
     }
 }
 
@@ -27,7 +27,10 @@ impl PartialOrd for User {
 
 impl Ord for User {
     fn cmp(&self, other: &Self) -> Ordering {
-        self.name().cmp(other.name())
+        self.name()
+            .cmp(other.name())
+            .then_with(|| self.id().cmp(other.id()))
+            .then_with(|| self.group_id().cmp(&other.group_id()))
     }
 }
 
@@ -37,8 +40,11 @@ impl User {
         self.inner.id()
     }
 
-    /// Returns the group ID of the user.
-    pub fn group_id(&self) -> Gid {
+    /// Returns the primary group ID of the user, or `None` when it is unavailable.
+    ///
+    /// On Windows this is a security identifier (SID) when it can be resolved;
+    /// use [`User::groups`] to list all groups the user belongs to.
+    pub fn group_id(&self) -> Option<Gid> {
         self.inner.group_id()
     }
 

@@ -23,7 +23,10 @@ fn test_mac_addr() {
     };
     networks.refresh(false);
     assert_ne!(networks.len(), 0);
-    networks
-        .iter()
-        .any(|(_, n)| !n.mac_address().is_unspecified());
+    assert!(
+        networks
+            .iter()
+            .any(|(_, n)| !n.mac_address().is_unspecified()),
+        "no interface reported a MAC address"
+    );
 }

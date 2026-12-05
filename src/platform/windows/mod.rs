@@ -67,7 +67,7 @@ cfg_select! {
     any(feature = "user", feature = "system") => {
         mod sid;
 
-        pub(crate) use self::sid::Sid;
+        pub use self::sid::Sid;
     }
     _ => {}
 }
