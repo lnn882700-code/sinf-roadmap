@@ -2,9 +2,13 @@ use std::collections::HashMap;
 use std::fs::File;
 use std::io::Read;
 
-#[cfg(target_os = "android")]
-use super::super::cpu::{Cpu, CpuInner, get_cpu_frequency};
 use super::arm::{get_arm_implementer, get_arm_part};
+#[cfg(target_os = "android")]
+use super::frequency::get_cpu_frequency;
+#[cfg(target_os = "android")]
+use super::inner::CpuInner;
+#[cfg(target_os = "android")]
+use crate::Cpu;
 
 /// Builds a CPU list from `/proc/cpuinfo` when `/proc/stat` is unreadable (blocked by SELinux for apps since Android 8).
 #[cfg(target_os = "android")]

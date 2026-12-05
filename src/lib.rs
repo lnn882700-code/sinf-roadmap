@@ -67,6 +67,7 @@ pub mod common;
 pub mod prelude;
 
 mod internal;
+#[allow(unused_imports)]
 pub(crate) use internal::reexports::*;
 
 #[cfg(all(feature = "fuzzing", target_os = "linux"))]
