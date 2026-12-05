@@ -69,11 +69,12 @@ pub(crate) fn get_groups(groups: &mut Vec<Group>) {
             let entries = std::slice::from_raw_parts(buff.0, nb_entries as usize);
             for entry in entries {
                 let name = to_utf8_str(entry.lgrpi0_name);
-                match Sid::from_account_name(&name) {
-                    Some(sid) => groups.push(Group {
+                if let Some(sid) = Sid::from_account_name(&name) {
+                    groups.push(Group {
                         inner: GroupInner::new(Gid(sid), name),
-                    }),
-                    None => sinf_debug!("Failed to resolve the SID for group {name:?}"),
+                    });
+                } else {
+                    sinf_debug!("Failed to resolve the SID for group {name:?}");
                 }
             }
             if res != ERROR_MORE_DATA.0 {

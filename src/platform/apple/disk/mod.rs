@@ -51,7 +51,11 @@ impl Default for DiskInner {
             bsd_name: None,
             file_system: OsString::new(),
             mount_point: PathBuf::new(),
-            volume_url: unsafe { CFRetained::from_raw(std::ptr::NonNull::dangling()) },
+            volume_url: unsafe {
+                let path = b"/\0";
+                CFURL::from_file_system_representation(None, path.as_ptr(), 1, true)
+                    .expect("failed to create a test CFURL")
+            },
             total_space: 0,
             available_space: 0,
             is_removable: false,
